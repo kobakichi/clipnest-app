@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Hardened Runtime: dylibインジェクション防止 -->
+    <key>com.apple.security.cs.allow-jit</key>
+    <false/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <false/>
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <false/>
+
+    <!-- App Sandbox -->
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+
+    <!-- ネットワーク: 完全禁止 (クリップボードデータの外部送信リスクを排除) -->
+    <!-- com.apple.security.network.client を付与しない -->
+    <!-- com.apple.security.network.server を付与しない -->
+
+    <!-- デバイスアクセス: 不要なものは付与しない -->
+    <!-- camera, microphone, location は付与しない -->
+
+    <!-- ファイルアクセス: アプリコンテナのみ (追加権限不要) -->
+</dict>
+</plist>
