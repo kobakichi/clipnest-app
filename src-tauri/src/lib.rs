@@ -7,7 +7,7 @@ mod search;
 mod settings;
 mod storage;
 
-use std::sync::atomic::{AtomicBool, AtomicI32};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicI64};
 use std::sync::Arc;
 use tauri::Manager;
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
@@ -77,12 +77,14 @@ async fn setup_app(app: tauri::AppHandle) -> Result<(), Box<dyn std::error::Erro
     let cache = Arc::new(SearchCache::new());
     let monitoring_enabled = Arc::new(AtomicBool::new(true));
     let previous_app_pid = Arc::new(AtomicI32::new(0));
+    let previous_app_recorded_at = Arc::new(AtomicI64::new(0));
 
     app.manage(AppState {
         repository: repository.clone(),
         cache: cache.clone(),
         monitoring_enabled: monitoring_enabled.clone(),
         previous_app_pid: previous_app_pid.clone(),
+        previous_app_recorded_at: previous_app_recorded_at.clone(),
         settings: app_settings.clone(),
         settings_path,
     });
@@ -179,6 +181,11 @@ pub(crate) fn register_shortcut(
                     };
                     if let Some(state) = app.try_state::<AppState>() {
                         state.previous_app_pid.store(pid, std::sync::atomic::Ordering::Relaxed);
+                        let now = std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .unwrap_or_default()
+                            .as_secs() as i64;
+                        state.previous_app_recorded_at.store(now, std::sync::atomic::Ordering::Relaxed);
                     }
                 }
                 // 1. まず NSApp をアクティブにする (これが先でないとキーウィンドウにならない)

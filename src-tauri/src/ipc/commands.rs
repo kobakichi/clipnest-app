@@ -67,6 +67,20 @@ fn simulate_paste_to_pid(pid: i32) {
     }
 }
 
+/// PID が現在も生きているか確認する (NSRunningApplication で検証)
+#[cfg(target_os = "macos")]
+fn is_pid_alive(pid: i32) -> bool {
+    use objc2::runtime::AnyObject;
+    use objc2::{class, msg_send};
+    unsafe {
+        let app: *mut AnyObject = msg_send![
+            class!(NSRunningApplication),
+            runningApplicationWithProcessIdentifier: pid
+        ];
+        !app.is_null()
+    }
+}
+
 /// PIDで指定したアプリをフォアグラウンドにする
 #[cfg(target_os = "macos")]
 fn activate_app_by_pid(pid: i32) {
@@ -174,6 +188,7 @@ pub async fn paste_clip(
 
     let monitoring_enabled = state.monitoring_enabled.clone();
     let prev_pid = state.previous_app_pid.load(std::sync::atomic::Ordering::Relaxed);
+    let prev_recorded_at = state.previous_app_recorded_at.load(std::sync::atomic::Ordering::Relaxed);
 
     #[cfg(target_os = "macos")]
     {
@@ -190,14 +205,22 @@ pub async fn paste_clip(
 
     #[cfg(target_os = "macos")]
     {
-        log::debug!("paste_clip: prev_pid={}", prev_pid);
+        // PID 検証: 記録から 30 秒以内かつ有効な PID のみ使用
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs() as i64;
+        let pid_age_secs = now.saturating_sub(prev_recorded_at);
+        let valid_pid = prev_pid > 0 && pid_age_secs <= 30 && is_pid_alive(prev_pid);
+
+        log::debug!("paste_clip: prev_pid={} age={}s valid={}", prev_pid, pid_age_secs, valid_pid);
 
         // window.hide() がメインスレッドで処理されるのを待つ
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
 
         // 前アプリをアクティブ化 (視覚的フィードバック用)
         let _ = app.run_on_main_thread(move || {
-            if prev_pid > 0 {
+            if valid_pid {
                 activate_app_by_pid(prev_pid);
             }
         });
@@ -207,7 +230,7 @@ pub async fn paste_clip(
 
         let monitoring_enabled_clone = monitoring_enabled.clone();
         tokio::task::spawn_blocking(move || {
-            if prev_pid > 0 {
+            if valid_pid {
                 // フロントモスト不問で直接ターゲット PID に送る
                 simulate_paste_to_pid(prev_pid);
             }
