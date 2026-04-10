@@ -41,7 +41,7 @@ jobs:
           releaseBody: |
             ## インストール方法
 
-            1. `Clipnest_x.x.x_x64.dmg` をダウンロード
+            1. `Clipnest_x.x.x_aarch64.dmg` をダウンロード
             2. DMG を開いて `Clipnest.app` を `/Applications` にコピー
             3. 初回起動時にアクセシビリティ権限を付与
 
