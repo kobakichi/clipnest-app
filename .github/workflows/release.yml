@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build and release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Clipnest ${{ github.ref_name }}
+          releaseBody: |
+            ## インストール方法
+
+            1. `Clipnest_x.x.x_x64.dmg` をダウンロード
+            2. DMG を開いて `Clipnest.app` を `/Applications` にコピー
+            3. 初回起動時にアクセシビリティ権限を付与
+
+            > **注意**: 署名なしビルドのため、初回起動時に「開発元不明」の警告が出ます。
+            > `/Applications` に移動後、ターミナルで以下を実行してください。
+            > ```
+            > xattr -dr com.apple.quarantine /Applications/Clipnest.app
+            > ```
+          releaseDraft: false
+          prerelease: false
