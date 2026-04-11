@@ -1,4 +1,4 @@
-export type ContentKind = 'Text' | 'Image';
+export type ContentKind = 'text' | 'image';
 export type UnlistenFn = () => void;
 
 export interface ClipItem {
@@ -12,8 +12,8 @@ export interface ClipItem {
 }
 
 export type ClipContent =
-  | { kind: 'Text'; content: string }
-  | { kind: 'Image'; content: number[] };
+  | { kind: 'text'; content: string }
+  | { kind: 'image'; content: number[] };
 
 export interface AppSettings {
   maxItems: number;

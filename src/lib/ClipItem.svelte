@@ -21,7 +21,12 @@
   onkeydown={(e) => e.key === 'Enter' && onclick()}
 >
   <span class="app-icon" title={item.sourceApp ?? ''}>{appIcon(item.sourceApp)}</span>
-  <span class="preview">{item.preview}</span>
+  {#if item.kind === 'image'}
+    <span class="image-badge">IMAGE</span>
+    <span class="preview image-label">{item.preview}</span>
+  {:else}
+    <span class="preview">{item.preview}</span>
+  {/if}
 </div>
 
 <style>
@@ -59,6 +64,22 @@
     overflow: hidden;
     text-overflow: ellipsis;
     line-height: 1.4;
+  }
+
+  .image-badge {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    padding: 2px 5px;
+    border-radius: 3px;
+    background: var(--badge-image-bg);
+    color: var(--badge-image-text);
+    flex-shrink: 0;
+  }
+
+  .image-label {
+    color: var(--text-muted);
+    font-size: 11px;
   }
 
   .clip-item.selected .preview {

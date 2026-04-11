@@ -1,25 +1,36 @@
 <script lang="ts">
-  import { convertFileSrc } from '@tauri-apps/api/core';
   import type { ClipItem } from './types';
   import { getClipContent, formatTime, appIcon } from './api';
 
   let { item }: { item: ClipItem | null } = $props();
 
   let fullText = $state<string | null>(null);
+  let imageDataUrl = $state<string | null>(null);
   let loading = $state(false);
 
   $effect(() => {
-    if (!item || item.kind !== 'Text') {
-      fullText = null;
-      return;
-    }
+    fullText = null;
+    imageDataUrl = null;
+    if (!item) return;
+
     loading = true;
     getClipContent(item.id).then(c => {
-      if (c.kind === 'Text') fullText = c.content;
+      if (c.kind === 'text') {
+        fullText = c.content;
+      } else if (c.kind === 'image') {
+        const bytes = new Uint8Array(c.content);
+        const blob = new Blob([bytes], { type: 'image/png' });
+        const url = URL.createObjectURL(blob);
+        imageDataUrl = url;
+      }
       loading = false;
     }).catch(() => {
       loading = false;
     });
+
+    return () => {
+      if (imageDataUrl) URL.revokeObjectURL(imageDataUrl);
+    };
   });
 
   function formatBytes(bytes: number): string {
@@ -42,14 +53,14 @@
     </div>
 
     <div class="content-area">
-      {#if item.kind === 'Image'}
-        {#if item.imagePath}
-          <img src={convertFileSrc(item.imagePath)} alt="clipboard" class="preview-image" />
+      {#if loading}
+        <div class="empty">読み込み中...</div>
+      {:else if item.kind === 'image'}
+        {#if imageDataUrl}
+          <img src={imageDataUrl} alt="clipboard" class="preview-image" />
         {:else}
           <div class="empty">画像を読み込めません</div>
         {/if}
-      {:else if loading}
-        <div class="empty">読み込み中...</div>
       {:else}
         <pre class="text-content">{fullText ?? item.preview}</pre>
       {/if}

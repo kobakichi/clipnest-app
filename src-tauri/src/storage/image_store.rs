@@ -24,6 +24,10 @@ impl ImageStore {
         Ok(Self { base_dir })
     }
 
+    pub fn base_dir(&self) -> &std::path::Path {
+        &self.base_dir
+    }
+
     /// 画像を保存し、サムネイルを生成する
     /// ファイル名はSHA-256ハッシュ (重複排除)
     pub fn save(&self, png_data: &[u8]) -> Result<ImageInfo> {

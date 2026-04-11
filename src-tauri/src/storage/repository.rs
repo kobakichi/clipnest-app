@@ -130,12 +130,22 @@ impl Repository {
 
     /// 検索 (FTS5 + trigram)
     pub async fn search(&self, query: &str, limit: usize, offset: usize) -> Result<Vec<ClipItem>> {
+        let base_dir = self.image_store.base_dir().to_path_buf();
         let conn = self.conn.lock().unwrap();
-        FtsQueryBuilder::search(&conn, query, limit, offset)
+        let items = FtsQueryBuilder::search(&conn, query, limit, offset)?;
+        let items = items
+            .into_iter()
+            .map(|mut item| {
+                item.image_path = item.image_path.map(|f| resolve_image_path(&base_dir, f));
+                item
+            })
+            .collect();
+        Ok(items)
     }
 
     /// 最近のクリップ一覧
     pub async fn list_recent(&self, limit: usize) -> Result<Vec<ClipItem>> {
+        let base_dir = self.image_store.base_dir().to_path_buf();
         let conn = self.conn.lock().unwrap();
         let mut stmt = conn.prepare(
             "SELECT id, content_type, preview, source_app, image_path, created_at, size_bytes
@@ -146,6 +156,8 @@ impl Repository {
 
         let items = stmt
             .query_map(params![limit as i64], |row| {
+                let raw_path: Option<String> = row.get(4)?;
+                let image_path = raw_path.map(|f| resolve_image_path(&base_dir, f));
                 Ok(ClipItem {
                     id: row.get(0)?,
                     kind: if row.get::<_, String>(1)? == "text" {
@@ -155,7 +167,7 @@ impl Repository {
                     },
                     preview: row.get(2)?,
                     source_app: row.get(3)?,
-                    image_path: row.get(4)?,
+                    image_path,
                     created_at: row.get(5)?,
                     size_bytes: row.get(6)?,
                 })
@@ -256,4 +268,14 @@ fn sha256_hex(data: &[u8]) -> String {
     let mut hasher = Sha256::new();
     hasher.update(data);
     format!("{:x}", hasher.finalize())
+}
+
+/// DBに保存されたファイル名 (or 旧来のフルパス) をフルパスに解決する
+fn resolve_image_path(base_dir: &std::path::Path, stored: String) -> String {
+    if stored.contains('/') {
+        // 旧形式: すでにフルパスが入っている場合はそのまま
+        stored
+    } else {
+        base_dir.join(&stored).to_string_lossy().into_owned()
+    }
 }
