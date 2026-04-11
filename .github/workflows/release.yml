@@ -24,6 +24,7 @@ jobs:
         uses: dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9 # stable
         with:
           toolchain: stable
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
@@ -55,10 +56,11 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: Clipnest ${{ github.ref_name }}
+          args: --target universal-apple-darwin
           releaseBody: |
             ## インストール方法
 
-            1. `Clipnest_x.x.x_aarch64.dmg` をダウンロード
+            1. `Clipnest_x.x.x_universal.dmg` をダウンロード (Intel / Apple Silicon 両対応)
             2. DMG を開いて `Clipnest.app` を `/Applications` にコピー
             3. 初回起動時にアクセシビリティ権限を付与
 
