@@ -62,7 +62,7 @@ objc2-app-kit = { version = "0.2", features = [
     "NSRunningApplication",
     "NSWorkspace",
 ] }
-security-framework = "2"
+security-framework = "3"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-global-shortcut = "2"
