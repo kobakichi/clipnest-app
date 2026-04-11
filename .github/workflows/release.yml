@@ -30,6 +30,15 @@ jobs:
         with:
           workspaces: src-tauri
 
+      - name: Update version from tag
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          echo "Building version: $VERSION"
+          # tauri.conf.json
+          jq --arg v "$VERSION" '.version = $v' src-tauri/tauri.conf.json > tmp.json && mv tmp.json src-tauri/tauri.conf.json
+          # Cargo.toml (最初の version = "..." 行のみ書き換え)
+          sed -i '' "0,/^version = \".*\"/{s/^version = \".*\"/version = \"$VERSION\"/}" src-tauri/Cargo.toml
+
       - name: Install frontend dependencies
         run: npm ci
 
